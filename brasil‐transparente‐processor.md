@@ -21,12 +21,18 @@ O `MainGeneratorController` recebe uma chamada `POST` com o ano que deve ser pro
 http://localhost:8080/processYear?year=2024
 ```
 
+    @PostMapping("/processYear")
+    public String processYearAndSaveOnDatabase(@RequestParam String year) {
+        mainGeneratorService.generateCompleteReportService(year);
+        return "[SAVED ON DATABASE]";
+    }
+
 Ao rodar o método para gerar a despesa, os poderes abaixo são processados na seguinte ordem:
 
 1. Executivo  
 2. Judiciário  
 3. Legislativo  
-4. Órgãos Autônomos  
+4. Órgãos Autônomos
 
 > **Nota:**  
 > Os arquivos utilizados no processamento **não estão contidos no projeto**, mas disponíveis no **Drive** indicado no `README` do módulo. Isso se deve ao fato de os arquivos serem muito pesados, o que tornaria o projeto inviável para hospedagem com esses dados.
