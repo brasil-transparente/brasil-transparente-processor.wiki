@@ -21,11 +21,13 @@ O `MainGeneratorController` recebe uma chamada `POST` com o ano que deve ser pro
 http://localhost:8080/processYear?year=2024
 ```
 
-    @PostMapping("/processYear")
-    public String processYearAndSaveOnDatabase(@RequestParam String year) {
-        mainGeneratorService.generateCompleteReportService(year);
-        return "[SAVED ON DATABASE]";
-    }
+```java
+@PostMapping("/processYear")
+public String processYearAndSaveOnDatabase(@RequestParam String year) {
+    mainGeneratorService.generateCompleteReportService(year);
+    return "[SAVED ON DATABASE]";
+}
+```
 
 Ao rodar o método para gerar a despesa, os poderes abaixo são processados na seguinte ordem:
 
@@ -60,11 +62,19 @@ String nameElementoDespesa = refinedList.get(38);
 
 ### Remoção de despesas
 
-Após o tratamento dos dados, algumas despesas são **removidas** do cálculo:
+Após o tratamento dos dados, algumas despesas são **removidas/ignoradas** do cálculo:
 
 1. Despesas com valor pago igual a zero  
 2. Amortização da dívida (que é rolada pelo Governo e não constitui despesa efetiva)  
 3. Repasses a Estados e Municípios (valores que pertencem às esferas locais e devem ser auditados por seus respectivos portais)
+
+```java
+if (Objects.equals(valorPago, Constants.ZERO_DOUBLE)
+    || Objects.equals(nameElementoDespesa, Constants.REPASSES)
+    || Objects.equals(nameGrupoDeDespesa, Constants.AMORTIZACAO_DIVIDA)) {
+    continue;
+}
+```
 
 > Com isso, restam apenas os valores **efetivamente pagos pelo Governo Federal**.
 
@@ -74,11 +84,26 @@ Após o tratamento dos dados, algumas despesas são **removidas** do cálculo:
 
 Algumas vezes o Governo divulga despesas com valores "Sem Informação". O código realiza um ajuste para refletir essa condição nos dados finais.
 
+```java
+if (Objects.equals(nameMinisterio,Constants.SEM_INFORMACAO)) {
+    nameMinisterio = replaceMinisteroName(nameUnidadeOrcamentaria);
+    nameOrgao = Constants.SEM_INFORMACAO;
+    nameUnidadeGestora = Constants.SEM_INFORMACAO;
+}
+```
+
 ---
 
 ### Embaixadas e Consulados
 
 Algumas embaixadas e consulados informam suas despesas em moedas locais ou em dólares, ao invés de reais. Como não há informação sobre qual cotação foi utilizada, o código assume a cotação do **dia 15 de junho** como referência para converter os valores para Real.
+
+```java
+if (Objects.equals(nameMinisterio, EmbaixadasConstants.MINISTERIO_RELACOES_EXTERIORES_ORIGINAL)) {
+    valorPago = convertCurrency(nameUnidadeGestora, valorPago);
+    nameUnidadeGestora = mergeEmbassyNames(nameUnidadeGestora);
+}
+```
 
 > Essa não é uma solução perfeita, pois haverá uma diferença em relação ao valor real, mas é a única alternativa viável.  
 >  
@@ -94,10 +119,30 @@ A estrutura de dados segue, em parte, o modelo do Portal da Transparência:
 Poder > Ministério > Órgão > Unidade Gestora > Elemento de Despesa
 ```
 
+```java
+Ministerio ministerioReceived = generalGeneratorService.findOrCreateMinisterio(nameMinisterio, poder);
+Orgao orgaoReceived = generalGeneratorService.findOrCreateOrgao(nameOrgao, ministerioReceived);
+UnidadeGestora unidadeGestoraReceived = generalGeneratorService.findOrCreateUnidadeGestora(nameUnidadeGestora, orgaoReceived);
+ElementoDespesa elementoDespesaReceived = generalGeneratorService.findOrCreateNewElementoDespesa(nameElementoDespesa, unidadeGestoraReceived);
+```
+
 - Os primeiros quatro níveis formam uma **cadeia hierárquica**
 - O **Elemento de Despesa** descreve o tipo da despesa vinculada à Unidade Gestora
 
 Despesas com o mesmo nome (como "Auxílio Alimentação") podem ser emitidas várias vezes para a mesma Unidade Gestora. O código lida com isso da seguinte forma:
+
+```java
+public ElementoDespesa findOrCreateNewElementoDespesa(String nameElementoDespesaLine, UnidadeGestora unidadeGestora) {
+        if (!unidadeGestora.getListElementoDespesa().isEmpty()) {
+            for (ElementoDespesa elementoDespesa : unidadeGestora.getListElementoDespesa()) {
+                if (Objects.equals(nameElementoDespesaLine, elementoDespesa.getNameElementoDespesa())) {
+                    return elementoDespesa;
+                }
+            }
+        }
+        return createElementoDespesa(nameElementoDespesaLine, unidadeGestora);
+    }
+```
 
 - Cria uma nova estrutura caso ainda não tenha processado aquela Unidade Gestora  
 - Ou **soma** à estrutura já existente, evitando duplicidade de dados
@@ -115,6 +160,13 @@ Dois tribunais disponibilizam esses dados:
 
 Métodos adicionais percorrem esses tribunais para capturar e integrar essas despesas à estrutura do Executivo.
 
+```java
+private void peekOnJudiciaryAndComplementStructure(String year) {
+    peekOnStfAndComplementStructure();
+    peekOnFederalJusticeAndComplementStructure(year);
+}
+```
+
 ---
 
 ### Finalização do Executivo
@@ -123,3 +175,10 @@ Com todas as despesas (inclusive Precatórios e RPVs) calculadas, o processo:
 
 1. Soma os valores novamente  
 2. Cria os relacionamentos entre os objetos
+
+```java
+generalGeneratorService.aggregateAllPowerSpending(poder);
+generalGeneratorService.setRelationships(poder);
+log.info("Poder Executivo - Finalizado");
+return poder;
+```
