@@ -182,3 +182,275 @@ generalGeneratorService.setRelationships(poder);
 log.info("Poder Executivo - Finalizado");
 return poder;
 ```
+
+## Judiciário
+
+Agora, todos os tribunais que compõem o Poder Judiciário Federal serão processados:
+
+```java
+public Poder generateJudiciaryBranch(String year) {
+    log.info("Poder Judiciário - Iniciando");
+    generateSuperiorTribunalFederal();
+    generateStandardJustice(year, SUPERIOR_TRIBUNAL_JUSTICA);
+    generateStandardJustice(year, JUSTICA_MILITAR);
+    generateStandardJustice(year, JUSTICA_FEDERAL);
+    generateStandardJustice(year, JUSTICA_ELEITORAL);
+    generateStandardJustice(year, JUSTICA_TRABALHO);
+    generateStandardJustice(year, JUSTICA_DF_TERRITORIOS);
+    generateStandardJustice(year, CONSELHO_NACIONAL_JUSTICA);
+    generalGeneratorService.aggregateAllPowerSpending(poder);
+    generalGeneratorService.setRelationships(poder);
+    log.info("Poder Judiciário - Finalizado");
+    return poder;
+}
+```
+
+O código irá buscar o arquivo contendo os dados do STF e processá-lo de forma praticamente idêntica ao módulo do Executivo. A principal diferença está na quantidade de colunas e nas colunas específicas que são salvas.
+
+### Regras de Exclusão
+
+Neste módulo, são excluídos:
+- Valores com pagamento zerado.
+- Valores referentes a sentenças judiciais, que já foram contabilizados no módulo do Executivo.
+
+```java
+if (Objects.equals(planoOrcamentario, SENTENCAS_JUDICIAIS) 
+        || Objects.equals(valor, Constants.ZERO_DOUBLE)) {
+    continue;
+}
+```
+
+### Estrutura de Dados
+
+A estrutura criada segue o mesmo padrão do Executivo, utilizando a hierarquia:
+
+**Poder → Ministério → Órgão → Unidade Gestora → Elemento de Despesa**
+
+```java
+Ministerio ministerioReceived = generalGeneratorService.findOrCreateMinisterio(SUPREMO_TRIBUNAL_FEDERAL, poder);
+Orgao orgaoReceived = generalGeneratorService.findOrCreateOrgao(SUPREMO_TRIBUNAL_FEDERAL, ministerioReceived);
+UnidadeGestora unidadeGestoraReceived = generalGeneratorService.findOrCreateUnidadeGestora(SUPREMO_TRIBUNAL_FEDERAL, orgaoReceived);
+ElementoDespesa elementoDespesaReceived = generalGeneratorService.findOrCreateNewElementoDespesa(planoOrcamentario, unidadeGestoraReceived);
+
+generalGeneratorService.updateTotalValueSpent(ministerioReceived, orgaoReceived, unidadeGestoraReceived, elementoDespesaReceived, valor);
+```
+
+### Processamento dos Demais Tribunais
+
+Os demais tribunais federais possuem arquivos com estrutura idêntica. Por isso, são processados por um método genérico, que recebe o ano e o nome do tribunal como parâmetro:
+
+```java
+generateStandardJustice(year, SUPERIOR_TRIBUNAL_JUSTICA);
+generateStandardJustice(year, JUSTICA_MILITAR);
+generateStandardJustice(year, JUSTICA_FEDERAL);
+generateStandardJustice(year, JUSTICA_ELEITORAL);
+generateStandardJustice(year, JUSTICA_TRABALHO);
+generateStandardJustice(year, JUSTICA_DF_TERRITORIOS);
+generateStandardJustice(year, CONSELHO_NACIONAL_JUSTICA);
+```
+
+A lógica segue o mesmo padrão do STF: leitura das colunas, eliminação de valores zerados e de precatórios e RPVs. A única diferença relevante é que os arquivos desses tribunais estão organizados por mês. Portanto, o código percorre 12 arquivos `.csv` para cada tribunal:
+
+```java
+private void generateStandardJustice(String year, String tribunal) {
+    int month = 1;
+    while (month <= 12) {
+        String yearString = String.valueOf(year);
+        String monthString = String.format("%02d", month);
+        String documentNumber = yearString + monthString;
+        String relativePath = "/Judiciario/" + tribunal + "/" + documentNumber + ".csv";
+        String filePath = Paths.get(csvPath, relativePath).toString();
+        String delimiter = "\t";
+        createStandardJusticeExpenseStrucutre(filePath, delimiter, month, tribunal);
+        month++;
+    }
+}
+```
+
+### Finalização
+
+Ao final do processamento, todos os valores de despesa dos tribunais são somados sob o Poder Judiciário, e os relacionamentos necessários são criados para o banco de dados:
+
+```java
+generalGeneratorService.aggregateAllPowerSpending(poder);
+generalGeneratorService.setRelationships(poder);
+log.info("Poder Judiciário - Finalizado");
+return poder;
+```
+
+## Legislativo
+
+Sem grandes diferenças: a lógica é a mesma utilizada no Executivo e Judiciário. Aqui, o processo é dividido entre a **Câmara dos Deputados** e o **Senado**:
+
+```java
+public Poder generateLegislativeBranch() {
+    log.info("Poder Legislativo - Iniciando");
+    generateCamaraDeputados();
+    generateSenado();
+    generalGeneratorService.aggregateAllPowerSpending(poder);
+    generalGeneratorService.setRelationships(poder);
+    log.info("Poder Legislativo - Finalizado");
+    return poder;
+}
+```
+
+A única exclusão feita é para valores zerados:
+
+```java
+if (Objects.equals(valor, Constants.ZERO_DOUBLE)) {
+    continue;
+}
+```
+
+---
+
+## Órgãos Autônomos
+
+Segue a mesma lógica das outras estruturas:
+
+```java
+public Poder generateOrgaosAutonomos(String year) {
+    log.info("Orgãos Autônomos - Iniciando");
+    generateTribunalContasUniao(year);
+    generateDefensoriaPublicaUniao();
+    generateMinisterioPublico(MINISTERIO_PUBLICO_FEDERAL);
+    generateMinisterioPublico(MINISTERIO_PUBLICO_TRABALHO);
+    generateMinisterioPublico(MINISTERIO_PUBLICO_MILITAR);
+    generateMinisterioPublico(MINISTERIO_PUBLICO_DF_TERRITORIOS);
+    generateMinisterioPublico(ESCOLA_SUPERIOR_MINISTERIO_PUBLICO_UNIAO);
+    generalGeneratorService.aggregateAllPowerSpending(poder);
+    generalGeneratorService.setRelationships(poder);
+    log.info("Órgãos Autônomos - Finalizado");
+    return poder;
+}
+```
+
+---
+
+## Ajustes Finais
+
+### 1. Soma dos valores totais:
+
+```java
+double gastoTotalValue = generalGeneratorService.aggregateAndSaveTotalExpense(poderList);
+```
+
+### 2. Remoção de despesas negativas ou zeradas:
+
+Essas despesas geralmente representam estornos e **não devem aparecer no relatório**:
+
+```java
+generalGeneratorService.removeNegativeOrZeroExpenses(poderList);
+```
+
+### 3. Cálculo de porcentagens para cada nível hierárquico:
+
+```java
+generalGeneratorService.setTotalPercentages(poderList, gastoTotalValue);
+```
+
+### 4. Correção de nomes:
+
+Os nomes originais dos arquivos do governo possuem várias inconsistências. A padronização ocorre aqui:
+
+```java
+nameCorrector.refactorNames(poderList);
+```
+
+A classe `NameCorrector.java` contém um grande `switch` com as correções específicas para cada nome problemático.
+
+### 5. Salvando no banco:
+
+```java
+generalGeneratorService.saveStructure(poderList);
+```
+
+---
+
+## Relatório Simplificado
+
+A ideia do relatório simplificado (exibido como **Resumo dos Gastos**) é mostrar de forma **visual e proporcional** as maiores categorias de despesas da União.
+
+As **nove maiores** categorias são calculadas e agrupadas por métodos separados, e o restante é agrupado sob a categoria "Outros":
+
+```java
+public void generateSimplifiedReport() {
+    log.info("Gerando estrutura simplificada");
+    allMoneySpent = gastoTotalRepository.findAll().getFirst().getGastoTotalValue();
+    calculateAndSave1();
+    calculateAndSave2();
+    calculateAndSave3();
+    calculateAndSave4();
+    calculateAndSave5();
+    calculateAndSave6();
+    calculateAndSave7();
+    calculateAndSave8();
+    calculateAndSave9();
+    calculateAndSaveOutros();
+}
+```
+
+### Exemplo: Aposentadorias e Pensões
+
+```java
+private void calculateAndSave1() {
+    double totalValueSpent = elementoDespesaRepository.findByElementoDespesaNameListOrNameOrgao(
+        SimplifiedConstants.DESPESAS_APOSENTADORIAS,
+        SimplifiedConstants.FRGPS
+    );
+
+    double percentageOfTotal = getPercentageOfTotal(totalValueSpent);
+
+    DespesaSimplicada despesaSimplificada = new DespesaSimplicada(
+        SimplifiedConstants.APOSENTADORIAS_PENSOES,
+        totalValueSpent,
+        percentageOfTotal
+    );
+
+    despesaSimplificadaRepository.save(despesaSimplificada);
+}
+```
+
+O código busca todos os valores relacionados a aposentadorias e pensões no banco. Como o governo contabiliza esses valores em diversos ministérios, esse agrupamento ajuda a trazer clareza à real estrutura dos gastos.
+
+A lista de nomes mapeados pode ser encontrada na constante:
+
+```java
+public static final List<String> DESPESAS_APOSENTADORIAS = List.of(
+    "Aposentadorias do RGPS - Área Urbana",
+    "Aposentadorias do RGPS - Área Rural",
+    "Aposentadorias, Reserva Remunerada e Reformas",
+    "Aposentadorias e Pensões Civis da União",
+    "Aposentadorias RPPS, reserva remunerada e reforma militar",
+    "Aposentadorias",
+    "Aposentadoria originária de subsídios - Pessoal civil",
+    "Férias Vencidas e Proporcionais a Aposentados Civis",
+    "Pensões do RGPS - Área Urbana",
+    "Pensões do RGPS - Área Rural",
+    "Pensões Especiais",
+    "Pensões",
+    "Pensões Civis",
+    "13 Salário - Pensões Civis",
+    "Complementação de Pensões - Pessoal Civil",
+    "Vantagens Incorporadas - Pensionistas",
+    "Pensões do RPPS e do Militar",
+    "Pensões Oriundas de Adicional de Qualificação - Civis",
+    "Pensões Especiais - Pessoal Civil",
+    "Benefício Especial Lei 12.618/2012 - Pensão",
+    "Pensões e indenizações oriundas de débitos periódicos vinculados a sentença judicial",
+    "Benefício Mensal ao Deficiente e ao Idoso",
+    "Contribuição a Entidades Fechadas de Previdência",
+    "Contribuição da União, autarquias e fundações para o custeio da previdência dos servidores federais",
+    "Contribuições a entidades fechadas de previdência",
+    "Contribuição Previdenciária - Serviços Terceiros (PF)",
+    "Contribuição a Entidade Fechada de Previdência",
+    "Contribuições Previdenciárias - INSS",
+    "Contribuições previdenciárias - Serviços de terceiros"
+);
+```
+
+Essa mesma lógica se repete para todas as outras grandes categorias de despesas. Cada uma será salva no banco de forma individual.
+
+---
+
+Com isso, o **`brasil-transparente-processor`** finaliza seu trabalho. A estrutura de dados está pronta para ser utilizada pela **`brasil-transparente-api`**.
