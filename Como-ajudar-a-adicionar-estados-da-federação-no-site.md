@@ -4,12 +4,14 @@
 
 Antes de tudo, é fundamental compreender a **estrutura do site**, pois os dados que vamos retirar dos **portais da transparência** precisam refletir essa organização hierárquica:
 
+- Unidade Federativa > Poder > Ministério > Órgão > Unidade gestora > Unidade de Despesa
+
 ### Exemplos
 
-- **União Federal** > Poder Executivo > Ministério da Defesa > Comando do Exército > Comissão do Exército Brasileiro em Washington > Material de Consumo  
-- **Rio Grande do Sul** > Poder Judiciário > Tribunal de Justiça > Tribunal de Justiça > Tribunal de Justiça > Auxílio-Alimentação
+- União Federal > Poder Executivo > Ministério da Defesa > Comando do Exército > Comissão do Exército Brasileiro em Washington > Material de Consumo  
+- Rio Grande do Sul > Poder Judiciário > Tribunal de Justiça > Tribunal de Justiça > Tribunal de Justiça > Auxílio-Alimentação
 
-> ⚠️ É comum haver **repetição de nomes** (como "Tribunal de Justiça") ao longo da estrutura. Isso é esperado e já temos uma *issue* aberta para encurtar essa repetição futuramente.
+> ⚠️ É comum haver **repetição de nomes** (como "Tribunal de Justiça > Tribunal de Justiça") ao longo da estrutura. Isso é esperado e já temos uma *issue* aberta para encurtar essa repetição futuramente.
 
 O ponto essencial aqui é: os dados extraídos devem **seguir um fluxo que se encaixe nessa estrutura**.
 
@@ -39,7 +41,7 @@ O **portal da transparência de um estado** pode funcionar de duas formas:
 
 - **Centralizado:** lista despesas de todos os poderes (ex: *Rio Grande do Sul*)
 - **Fragmentado:** mostra apenas despesas do Executivo (ex: *Ceará*)  
-  → Neste caso, será necessário **acessar individualmente os portais** do Judiciário, Legislativo e órgãos autônomos para obter os dados.
+  → Neste caso, será necessário **acessar individualmente os portais** do Judiciário, Legislativo e órgãos autônomos para obter todos os dados dos estados.
 
 ---
 
@@ -94,10 +96,10 @@ Você já completou **90% do trabalho**.
 - Agora, basta **processar os dados com o [`brasil-transparente-processor`](https://github.com/PoxDie/brasil-transparente-processor)** para classificá-los e armazená-los.
 - Já existe uma Wiki dedicada ao uso do *processor*, então não abordaremos isso aqui.
 
-> Caso não se sinta à vontade para processar os dados:
-> - Envie os arquivos para nós
-> - Informe **quais colunas se encaixam na estrutura**
-> - **Não remova nenhuma coluna do arquivo**, pois o arquivo completo nos ajuda mais.
+Caso não se sinta à vontade para processar os dados:
+- Envie os arquivos para nós
+- Informe **quais colunas se encaixam na estrutura**
+- **Não remova nenhuma coluna do arquivo**, pois o arquivo completo nos ajuda mais.
 
 ---
 
