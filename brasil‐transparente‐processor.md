@@ -61,7 +61,30 @@ As classes concretas **estendem `ExpenseGenerator`** e implementam apenas o mét
 
 > Exemplo de classe concreta: `BahiaGeneratorService`
 
-Essa arquitetura permite isolar as regras específicas de cada arquivo, mantendo todo o restante do processo centralizado e reutilizável.
+Essa arquitetura permite isolar as regras específicas de cada arquivo, mantendo todo o restante do processo centralizado e reutilizável. Em outras palavras, para cada estado novo adicionado, basta inserir um código novo referente ao arquivo que está sendo adicionado, sem tocar novamente no código já criado e sem precisar duplicar código dos outros estados. Exemplo (Bahia):
+
+```java
+@Override
+    protected void processLine(List<Poder> poderList, List<String> refinedLine) {
+        String poderString = refinedLine.get(5);
+        String ministerio = refinedLine.get(7);
+        String orgao = refinedLine.get(11);
+        String unidadeGestora = refinedLine.get(12);
+        String elementoDespesa = refinedLine.get(40);
+        String valorString = refinedLine.get(59);
+        valorString = valorString.replace(",", ".");
+        double valorPagoFinal = Double.parseDouble(valorString);
+
+        if (Objects.equals(valorPagoFinal, Constants.ZERO_DOUBLE)) {
+            return;
+        }
+
+        Poder poder = poderResolverService.definePoder(poderString, poderList);
+        createEntitiesAndUpdateValues(poder, ministerio, orgao, unidadeGestora, elementoDespesa, valorPagoFinal);
+    }
+```
+
+Esse modelo também respeita o princípio _**Open for extensions, closed for modification**_ do S**O**LID, garantindo que o código que já existe não vai ser alterado e possivelmente quebrado.
 
 ---
 
