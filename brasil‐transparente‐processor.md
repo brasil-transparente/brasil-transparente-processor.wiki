@@ -59,7 +59,7 @@ Essas etapas são padronizadas e não variam entre os diferentes tipos de arquiv
 
 As classes concretas **estendem `ExpenseGenerator`** e implementam apenas o método `processLine`, responsável por aplicar as regras específicas para cada tipo de arquivo.
 
-> Exemplo de classe concreta: `BahiaGeneratorService`
+![Untitled Diagram drawio](https://github.com/user-attachments/assets/2880b31c-b5a9-4995-a0a7-4c86beff081b)
 
 Essa arquitetura permite isolar as regras específicas de cada arquivo, mantendo todo o restante do processo centralizado e reutilizável. Em outras palavras, para cada estado novo adicionado, basta inserir um código novo referente ao arquivo que está sendo adicionado, sem tocar novamente no código já criado e sem precisar duplicar código dos outros estados. Exemplo (Bahia):
 
@@ -84,7 +84,7 @@ Essa arquitetura permite isolar as regras específicas de cada arquivo, mantendo
     }
 ```
 
-Esse modelo também respeita o princípio _**Open for extensions, closed for modification**_ do S**O**LID, garantindo que o código que já existe não vai ser alterado e possivelmente quebrado.
+Esse modelo também respeita o princípio _**Open for extension, closed for modification**_ do S**O**LID, garantindo que o código que já existe não vai ser alterado e possivelmente quebrado.
 
 ---
 
