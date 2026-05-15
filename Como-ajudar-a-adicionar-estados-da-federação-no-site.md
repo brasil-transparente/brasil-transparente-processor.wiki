@@ -1,3 +1,5 @@
+[Suporte a estados foram removidas nas novas versões]
+
 # Estrutura do Site e Coleta de Dados
 
 ## Entendendo a Estrutura dos Dados
